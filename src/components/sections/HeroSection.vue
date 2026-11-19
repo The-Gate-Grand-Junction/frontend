@@ -31,6 +31,7 @@ function hotspotPosition(img) {
   const pct = (v, start, end) => Math.min(100, Math.max(0, ((v - start) / (1 - start - end)) * 100)).toFixed(1);
   return `${pct(h.x, c.left, c.right)}% ${pct(h.y, c.top, c.bottom)}%`;
 }
+const titleText = computed(() => props.section?.title || site.name || '');
 const heroImage = computed(() => {
   const img = props.section?.image;
   if (!img) return null;
@@ -47,7 +48,7 @@ onUnmounted(() => { heroRef.value?.removeEventListener('mousemove', onHeroMouseM
 </script>
 
 <template>
-  <section ref="heroRef" class="hero relative flex items-center justify-center px-6 py-24 overflow-hidden" :class="{ 'hero--image': heroImage, 'hero--opening': headingLevel === 1 }">
+  <section ref="heroRef" class="hero relative flex items-center justify-center px-6 py-24 overflow-hidden" :class="{ 'hero--image': heroImage, 'hero--plain': !heroImage, 'hero--opening': headingLevel === 1 }">
     <template v-if="heroImage">
       <img
         :src="heroImage.src"
@@ -64,7 +65,7 @@ onUnmounted(() => { heroRef.value?.removeEventListener('mousemove', onHeroMouseM
     <SiteAmbience v-if="!heroImage" variant="hero" />
     <div class="hero__content relative z-10 text-center text-white max-w-3xl mx-auto">
       <p v-if="section?.eyebrow" class="hero__eyebrow">{{ section.eyebrow }}</p>
-      <component :is="`h${headingLevel}`" v-if="section?.title || site.name" class="hero__title">{{ section?.title || site.name }}</component>
+      <component :is="`h${headingLevel}`" v-if="section?.title || site.name" :class="['hero__title', { 'hero__title--long': titleText.length > 10 }]">{{ section?.title || site.name }}</component>
       <span class="hero__rule" aria-hidden="true"></span>
       <p v-if="section?.subtitle || site.tagline" class="hero__subtitle">{{ section?.subtitle || site.tagline }}</p>
       <SmartLink v-if="section?.cta?.label && section?.cta?.url" :to="section.cta.url" class="hero__cta">{{ section.cta.label }}</SmartLink>
@@ -129,6 +130,10 @@ onUnmounted(() => { heroRef.value?.removeEventListener('mousemove', onHeroMouseM
   letter-spacing: 0.02em;
   text-shadow: 0 2px 24px rgba(0, 0, 0, 0.45);
 }
+/* Longer titles ("Enter His Gates") would wrap at full size */
+.hero__title--long { font-size: clamp(3.25rem, 8vw, 6.5rem); }
+/* No photo (inner pages): a shorter band, so the content starts sooner */
+.hero--plain { min-height: max(360px, min(50vh, 520px)); }
 .hero__rule {
   display: block;
   width: 4.5rem;

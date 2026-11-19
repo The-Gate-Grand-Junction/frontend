@@ -273,3 +273,8 @@
 .info-panel .legal-content > :last-child {
   margin-bottom: 0;
 }
+
+/* Text inside a highlighted box reads a step larger: it's the key detail */
+@media (min-width: 641px) {
+  .info-panel .legal-content { font-size: 1.0625rem; line-height: 1.7; }
+}
