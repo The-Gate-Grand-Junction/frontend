@@ -9,8 +9,8 @@ import ThemeToggle from '@/components/layout/ThemeToggle.vue';
 import SmartLink from '@/components/ui/SmartLink.vue';
 
 
-// Minimal: logo and a menu button at every screen size; the menu (and the
-// header button, when set) open in a panel below
+// Desktop: logo, the menu links and the header button in one row.
+// Phones and tablets: a menu button; the links and button open in a panel below.
 const site = useSiteStore();
 const { open, header, menu, menuButton } = useHeaderMenu();
 // A menu holding only Home has nothing to offer (one-page launch): hide it and
@@ -23,9 +23,17 @@ const hasMenu = computed(() => site.primaryNav.some((item) => item.to !== '/'));
     <div class="site-header__inner">
       <HeaderLogo :height="28" />
 
+      <nav v-if="hasMenu" class="site-header__nav" aria-label="Main">
+        <RouterLink v-for="item in site.primaryNav" :key="item.to" :to="item.to" class="site-header__nav-link">
+          {{ item.label }}
+        </RouterLink>
+      </nav>
+
       <div class="site-header__actions">
-        
         <ThemeToggle />
+        <SmartLink v-if="hasMenu && site.ctaLabel" :to="site.ctaUrl" class="site-header__cta site-header__cta--desktop">
+          {{ site.ctaLabel }}
+        </SmartLink>
         <SmartLink v-if="!hasMenu && site.ctaLabel" :to="site.ctaUrl" class="site-header__cta site-header__cta--inline">
           {{ site.ctaLabel }}
         </SmartLink>
@@ -83,6 +91,69 @@ const hasMenu = computed(() => site.primaryNav.some((item) => item.to !== '/'));
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.site-header__nav {
+  display: none;
+}
+
+.site-header__nav-link {
+  position: relative;
+  padding: 0.5rem 0;
+  color: var(--color-text);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  transition: color 0.2s ease;
+}
+
+.site-header__nav-link:hover,
+.site-header__nav-link.router-link-exact-active {
+  color: var(--color-primary-ink);
+  text-decoration: none;
+}
+
+/* Gold underline on the current page */
+.site-header__nav-link.router-link-exact-active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background-color: var(--color-primary);
+}
+
+.site-header__nav-link:focus-visible {
+  outline: 3px dashed var(--color-primary-ink);
+  outline-offset: 2px;
+}
+
+.site-header__cta--desktop {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .site-header__nav {
+    display: flex;
+    gap: 2rem;
+    margin-left: auto;
+    margin-right: 2rem;
+  }
+
+  .site-header__cta.site-header__cta--desktop {
+    display: inline-block;
+    align-self: center;
+    margin-top: 0;
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+
+  .site-header__menu-button,
+  .site-header__panel {
+    display: none !important;
+  }
 }
 
 .site-header__actions {

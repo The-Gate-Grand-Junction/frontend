@@ -19,10 +19,12 @@ export const useSiteStore = defineStore('site', {
     ctaFooterLabel: '',
     ctaFooterUrl: '',
     copyrightText: '',
-    // Tier 1 launch: Home only, so no unfinished page shows before Studio's menu loads.
-    // Full launch: add back About (/about), Contact (/contact), Donate (/donate).
+    // Shown until Studio's Main menu loads (Studio's menu wins once it arrives)
     primaryNav: [
       { label: 'Home', to: '/' },
+      { label: 'About', to: '/about' },
+      { label: 'Contact', to: '/contact' },
+      { label: 'Donate', to: '/donate' },
     ],
     footerNav: [
 

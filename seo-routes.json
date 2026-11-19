@@ -1,10 +1,12 @@
 {
   "routes": [
     "/",
+    "/about",
+    "/contact",
+    "/donate",
     "/privacy-policy",
     "/terms-and-conditions",
     "/accessibility"
   ],
-  "detailPages": [],
-  "_tier1": "Home + legal pages until full launch. Add back then: /about, /contact, /donate."
+  "detailPages": []
 }
