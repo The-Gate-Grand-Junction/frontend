@@ -16,7 +16,18 @@ const directionsUrl = computed(() =>
 </script>
 
 <template>
-  <section v-if="embedUrl || section?.address" class="reveal px-6 bg-[var(--color-bg)]" :class="embedUrl ? 'py-14' : 'py-6 last:pb-16'">
+  <!-- Full width: the map alone, edge to edge, as a band before the footer -->
+  <section v-if="embedUrl && section?.layout === 'full'" class="map-band">
+    <iframe
+      :src="embedUrl"
+      :title="section?.mapTitle || `Map of ${section?.address || 'our location'}`"
+      class="map-band__frame"
+      loading="lazy"
+      referrerpolicy="strict-origin-when-cross-origin"
+      allowfullscreen
+    ></iframe>
+  </section>
+  <section v-else-if="embedUrl || section?.address" class="reveal px-6 bg-[var(--color-bg)]" :class="embedUrl ? 'py-14' : 'py-6 last:pb-16'">
     <!-- With a map: text beside it. Without: a highlighted box in the text column, like Meeting Times -->
     <div :class="embedUrl ? 'max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-10 items-start' : 'max-w-3xl mx-auto info-panel'">
       <div class="space-y-4">
@@ -51,3 +62,20 @@ const directionsUrl = computed(() =>
     </div>
   </section>
 </template>
+
+<style scoped>
+.map-band {
+  border-top: 3px solid var(--color-primary);
+  background-color: var(--color-surface);
+  line-height: 0;
+}
+
+.map-band__frame {
+  display: block;
+  width: 100%;
+  height: clamp(320px, 45vh, 460px);
+  border: 0;
+  /* Google's light map, turned dark to sit with the black page */
+  filter: invert(0.9) hue-rotate(180deg) grayscale(0.3) brightness(0.95) contrast(0.95);
+}
+</style>
