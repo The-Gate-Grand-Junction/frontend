@@ -1,17 +1,21 @@
 <script setup>
-import { nextTick, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
+import { Mail, Phone, MapPin, Clock, CheckCircle2 } from 'lucide-vue-next';
 import { useSiteStore } from '@/stores/useSiteStore';
-defineProps({ section: { type: Object, default: null } });
+import FooterSocial from '@/components/layout/footer-parts/FooterSocial.vue';
+const props = defineProps({ section: { type: Object, default: null } });
 const site = useSiteStore();
 const contactForm = ref({ name: '', email: '', message: '', website: '' });
 const contactSent = ref(false);
 const contactError = ref('');
 const submitting = ref(false);
 const errorEl = ref(null);
+const sentEl = ref(null);
 // Signed when the form appears and checked on submit (netlify/lib/formGuard.ts)
 let token = null;
 
 const ENDPOINT = '/api/send-message';
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 async function fetchToken() {
   try {
@@ -32,8 +36,12 @@ async function showError(message) {
 
 async function sendContact() {
   const { name, email, message, website } = contactForm.value;
-  if (!name || !email || !message) {
-    await showError('Please fill out all fields.');
+  if (!name.trim() || !email.trim() || !message.trim()) {
+    await showError('Please fill in your name, email, and message.');
+    return;
+  }
+  if (!EMAIL.test(email.trim())) {
+    await showError('Please enter a valid email address.');
     return;
   }
   contactError.value = '';
@@ -46,8 +54,11 @@ async function sendContact() {
     });
     const data = await res.json().catch(() => ({}));
     if (res.status === 429) throw new Error('Too many attempts. Please wait a minute and try again.');
-    if (!res.ok) throw new Error(data.error || 'Something went wrong.');
+    if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
     contactSent.value = true;
+    // Move focus to the confirmation so screen readers announce it
+    await nextTick();
+    sentEl.value?.focus();
   } catch (err) {
     // A fresh token, so the next attempt isn't refused as expired
     void fetchToken();
@@ -56,6 +67,12 @@ async function sendContact() {
     submitting.value = false;
   }
 }
+
+const directionsUrl = computed(() =>
+  props.section?.address
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(props.section.address.replace(/\s*\n\s*/g, ', '))}`
+    : null,
+);
 
 function formatPhone(raw) {
   const digits = (raw || '').replace(/\D/g, '');
@@ -66,65 +83,267 @@ function formatPhone(raw) {
 </script>
 
 <template>
-  <section class="py-16 px-6 bg-[var(--color-bg)]">
-    <div class="max-w-5xl mx-auto">
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-12">
-        <div class="space-y-6">
-          <div>
-            <h2 v-if="section?.heading" class="text-3xl font-bold text-[var(--color-text)] mb-4 leading-tight">{{ section.heading }}</h2>
-            <p v-if="section?.preferenceNotes" class="text-[var(--color-text-secondary)] text-base leading-relaxed">{{ section.preferenceNotes }}</p>
+  <section class="py-14 px-6 bg-[var(--color-bg)]">
+    <div class="contact max-w-5xl mx-auto">
+      <!-- Details -->
+      <div class="contact__details">
+        <template v-if="section?.heading">
+          <span class="section-rule" aria-hidden="true"></span>
+          <h2 class="section-heading">{{ section.heading }}</h2>
+        </template>
+        <p v-if="section?.preferenceNotes" class="contact__intro">{{ section.preferenceNotes }}</p>
+
+        <dl class="contact__list">
+          <div v-if="section?.email || site.contactEmail" class="contact__item">
+            <dt><Mail :size="20" aria-hidden="true" class="contact__icon" /><span>Email</span></dt>
+            <dd><a :href="'mailto:' + (section?.email || site.contactEmail)" class="contact__link">{{ section?.email || site.contactEmail }}</a></dd>
           </div>
-          <div v-if="section?.email || site.contactEmail">
-            <p class="text-[0.8125rem] font-semibold text-[var(--color-text-secondary)] uppercase tracking-widest mb-1">Email</p>
-            <a :href="'mailto:' + (section?.email || site.contactEmail)" class="text-sm font-medium text-[var(--color-primary-ink)] hover:underline transition-colors rounded focus-ring">{{ section?.email || site.contactEmail }}</a>
+          <div v-if="section?.showPhone !== false && (section?.phone || site.contactPhone)" class="contact__item">
+            <dt><Phone :size="20" aria-hidden="true" class="contact__icon" /><span>Phone</span></dt>
+            <dd><a :href="'tel:' + (section?.phone || site.contactPhone)" class="contact__link">{{ formatPhone(section?.phone || site.contactPhone) }}</a></dd>
           </div>
-          <div v-if="section?.showPhone !== false && (section?.phone || site.contactPhone)">
-            <p class="text-[0.8125rem] font-semibold text-[var(--color-text-secondary)] uppercase tracking-widest mb-1">Phone</p>
-            <a :href="'tel:' + (section?.phone || site.contactPhone)" class="text-sm font-medium text-[var(--color-primary-ink)] hover:underline rounded focus-ring">{{ formatPhone(section?.phone || site.contactPhone) }}</a>
+          <div v-if="section?.address" class="contact__item">
+            <dt><MapPin :size="20" aria-hidden="true" class="contact__icon" /><span>Address</span></dt>
+            <dd>
+              <address class="not-italic whitespace-pre-line">{{ section.address }}</address>
+              <a :href="directionsUrl" class="contact__link contact__directions">Get directions<span class="sr-only"> in Google Maps</span></a>
+            </dd>
           </div>
-          <div v-if="section?.address">
-            <p class="text-[0.8125rem] font-semibold text-[var(--color-text-secondary)] uppercase tracking-widest mb-1">Address</p>
-            <address class="not-italic text-sm text-[var(--color-text)] whitespace-pre-line">{{ section.address }}</address>
+          <div v-if="section?.hours" class="contact__item">
+            <dt><Clock :size="20" aria-hidden="true" class="contact__icon" /><span>Hours</span></dt>
+            <dd class="whitespace-pre-line">{{ section.hours }}</dd>
           </div>
-          <div v-if="section?.hours">
-            <p class="text-[0.8125rem] font-semibold text-[var(--color-text-secondary)] uppercase tracking-widest mb-1">Hours</p>
-            <p class="text-sm text-[var(--color-text)] whitespace-pre-line">{{ section.hours }}</p>
-          </div>
-          <div v-if="section?.responseTime" class="flex items-start gap-2.5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] p-4">
-            <span class="text-lg leading-none mt-0.5">⏱</span>
-            <p class="text-sm text-[var(--color-text-secondary)]">{{ section.responseTime }}</p>
-          </div>
+        </dl>
+
+        <div v-if="site.socialLinks.length" class="contact__social">
+          <p class="contact__label">Follow for upcoming gatherings</p>
+          <FooterSocial circle />
         </div>
-        <div v-if="!contactSent" class="bg-[var(--color-bg)] rounded-2xl p-6 border border-[var(--color-border)] shadow-sm space-y-4">
-          <h3 class="text-lg font-semibold text-[var(--color-text)]">Send a Message</h3>
+
+        <p v-if="section?.responseTime" class="contact__note">{{ section.responseTime }}</p>
+      </div>
+
+      <!-- Form -->
+      <div class="info-panel contact__panel">
+        <form v-if="!contactSent" novalidate class="contact__form" @submit.prevent="sendContact">
+          <h3 class="contact__form-title">Send a Message</h3>
+          <p class="contact__required-note">All fields are required.</p>
           <div>
-            <label for="contact-name" class="block text-[0.8125rem] font-medium text-[var(--color-text-secondary)] mb-1">Full Name <span class="text-red-400" aria-hidden="true">*</span></label>
-            <input id="contact-name" v-model="contactForm.name" type="text" autocomplete="name" placeholder="Your name" aria-required="true" :aria-describedby="contactError ? 'contact-error' : undefined" class="w-full px-3 py-2.5 rounded-lg border border-[var(--color-border)] text-sm text-[var(--color-text)] bg-[var(--color-bg)] placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] hover:border-[var(--color-primary)]" />
+            <label for="contact-name" class="contact__field-label">Name</label>
+            <input id="contact-name" v-model="contactForm.name" type="text" autocomplete="name" required :aria-describedby="contactError ? 'contact-error' : undefined" class="contact__input" />
           </div>
           <div>
-            <label for="contact-email" class="block text-[0.8125rem] font-medium text-[var(--color-text-secondary)] mb-1">Email <span class="text-red-400" aria-hidden="true">*</span></label>
-            <input id="contact-email" v-model="contactForm.email" type="email" autocomplete="email" placeholder="your@email.com" aria-required="true" :aria-describedby="contactError ? 'contact-error' : undefined" class="w-full px-3 py-2.5 rounded-lg border border-[var(--color-border)] text-sm text-[var(--color-text)] bg-[var(--color-bg)] placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] hover:border-[var(--color-primary)]" />
+            <label for="contact-email" class="contact__field-label">Email</label>
+            <input id="contact-email" v-model="contactForm.email" type="email" autocomplete="email" required :aria-describedby="contactError ? 'contact-error' : undefined" class="contact__input" />
           </div>
           <div>
-            <label for="contact-message" class="block text-[0.8125rem] font-medium text-[var(--color-text-secondary)] mb-1">Message <span class="text-red-400" aria-hidden="true">*</span></label>
-            <textarea id="contact-message" v-model="contactForm.message" rows="4" placeholder="How can we help?" aria-required="true" :aria-describedby="contactError ? 'contact-error' : undefined" class="w-full px-3 py-2.5 rounded-lg border border-[var(--color-border)] text-sm text-[var(--color-text)] bg-[var(--color-bg)] placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] hover:border-[var(--color-primary)] resize-none"></textarea>
+            <label for="contact-message" class="contact__field-label">Message</label>
+            <textarea id="contact-message" v-model="contactForm.message" rows="5" required :aria-describedby="contactError ? 'contact-error' : undefined" class="contact__input contact__input--area"></textarea>
           </div>
           <!-- Honeypot: hidden from people and screen readers; bots that fill it are dropped -->
           <div class="absolute -left-[9999px] w-px h-px overflow-hidden" aria-hidden="true">
             <label for="contact-website">Website</label>
             <input id="contact-website" v-model="contactForm.website" type="text" name="website" tabindex="-1" autocomplete="off" />
           </div>
-          <p v-if="contactError" id="contact-error" ref="errorEl" role="alert" tabindex="-1" class="text-red-500 text-sm focus:outline-none">{{ contactError }}</p>
-          <button @click="sendContact" :disabled="submitting" class="w-full py-3 text-[var(--color-on-primary)] font-semibold rounded-xl text-sm transition-colors cursor-pointer hover:opacity-90 focus-ring disabled:opacity-50 disabled:cursor-not-allowed" style="background-color: var(--color-primary)">{{ submitting ? 'Sending...' : 'Start the Conversation →' }}</button>
-        </div>
-        <div v-else class="bg-[var(--color-bg)] rounded-2xl p-6 border border-[var(--color-border)] shadow-sm flex items-center justify-center min-h-70">
-          <div class="text-center">
-            <div class="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3" style="background-color: color-mix(in srgb, var(--color-primary) 10%, transparent)"><span class="text-xl">✓</span></div>
-            <p class="font-semibold text-[var(--color-text)] mb-1">Message sent!</p>
-            <p class="text-[var(--color-text-secondary)] text-sm">We'll be in touch shortly.</p>
-          </div>
+          <p v-if="contactError" id="contact-error" ref="errorEl" role="alert" tabindex="-1" class="contact__error">{{ contactError }}</p>
+          <button type="submit" :disabled="submitting" class="contact__submit">{{ submitting ? 'Sending…' : 'Send Message' }}</button>
+        </form>
+
+        <div v-else ref="sentEl" tabindex="-1" role="status" class="contact__sent">
+          <CheckCircle2 :size="44" aria-hidden="true" class="contact__sent-icon" />
+          <p class="contact__sent-title">Thank you!</p>
+          <p class="contact__sent-text">Your message is on its way. We'll be in touch soon.</p>
         </div>
       </div>
     </div>
   </section>
 </template>
+
+<style scoped>
+.contact {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 3rem;
+}
+
+@media (min-width: 860px) {
+  .contact { grid-template-columns: 5fr 6fr; align-items: start; }
+}
+
+.contact__intro {
+  margin: 0 0 2rem;
+  font-size: 1.125rem;
+  line-height: 1.65;
+  color: var(--color-text-secondary);
+}
+
+.contact__list {
+  margin: 0;
+  display: grid;
+  gap: 1.25rem;
+}
+
+.contact__item dt {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.contact__icon { color: var(--color-primary); flex: none; }
+
+.contact__item dd {
+  margin: 0 0 0 1.75rem;
+  font-size: 1.0625rem;
+  color: var(--color-text);
+}
+
+.contact__link {
+  color: var(--color-primary-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.contact__link:focus-visible {
+  outline: 3px dashed var(--color-primary-ink);
+  outline-offset: 2px;
+}
+
+.contact__directions {
+  display: inline-block;
+  margin-top: 0.375rem;
+  font-size: 0.9375rem;
+}
+
+.contact__social { margin-top: 2rem; }
+
+.contact__label {
+  margin: 0 0 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.contact__note {
+  margin: 2rem 0 0;
+  color: var(--color-text-secondary);
+}
+
+.contact__panel { margin: 0; }
+
+.contact__form {
+  display: grid;
+  gap: 1.125rem;
+}
+
+.contact__form-title {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--color-text);
+}
+
+.contact__required-note {
+  margin: -0.5rem 0 0.25rem;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+}
+
+.contact__field-label {
+  display: block;
+  margin-bottom: 0.375rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.contact__input {
+  width: 100%;
+  padding: 0.75rem 0.875rem;
+  background-color: var(--color-bg);
+  border: 1px solid #4a4a4a;
+  border-radius: var(--border-radius);
+  color: var(--color-text);
+  font-size: 1rem;
+  transition: border-color 0.2s ease;
+}
+
+.contact__input:hover { border-color: #6b6b6b; }
+
+.contact__input:focus {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 0;
+  border-color: var(--color-primary);
+}
+
+.contact__input--area { resize: vertical; min-height: 8rem; }
+
+.contact__error {
+  margin: 0;
+  padding: 0.75rem 0.875rem;
+  background-color: var(--color-danger-light);
+  border-left: 3px solid var(--color-danger);
+  color: var(--color-danger);
+  font-size: 0.9375rem;
+}
+
+.contact__error:focus { outline: none; }
+
+.contact__submit {
+  width: 100%;
+  padding: 0.95rem 1.5rem;
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  border: none;
+  border-radius: var(--border-radius);
+  font-weight: 600;
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: filter 0.2s ease;
+}
+
+.contact__submit:hover { filter: brightness(1.08); }
+
+.contact__submit:focus-visible {
+  outline: 3px dashed #ffffff;
+  outline-offset: 3px;
+}
+
+.contact__submit:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.contact__sent {
+  min-height: 18rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.contact__sent:focus { outline: none; }
+
+.contact__sent-icon { color: var(--color-primary); margin-bottom: 1rem; }
+
+.contact__sent-title {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-heading);
+  font-size: 2.25rem;
+  line-height: 1;
+  color: var(--color-text);
+}
+
+.contact__sent-text {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+</style>

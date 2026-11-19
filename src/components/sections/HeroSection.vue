@@ -108,10 +108,16 @@ onUnmounted(() => { heroRef.value?.removeEventListener('mousemove', onHeroMouseM
    sun without dimming the whole photo */
 .hero--image .hero__content::before {
   content: '';
-  position: absolute; inset: -4rem -6rem;
+  position: absolute; inset: -6rem -8rem;
   z-index: -1;
-  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.35) 60%, transparent);
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.45) 65%, transparent);
   pointer-events: none;
+}
+/* Over a photo the label gets its own dark tag, so it reads over any sky */
+.hero--image .hero__eyebrow {
+  display: inline-block;
+  padding: 0.375rem 0.875rem;
+  background-color: rgba(0, 0, 0, 0.7);
 }
 .hero__eyebrow {
   margin: 0 0 0.75rem;
