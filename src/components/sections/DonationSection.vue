@@ -107,86 +107,247 @@ async function onSubmit() {
   errorEl.value?.focus();
 }
 
-const pill =
-  'focus-ring cursor-pointer rounded-lg border px-4 py-2.5 text-center font-semibold transition-colors border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text)] has-[:checked]:border-[var(--color-primary)] has-[:checked]:bg-[var(--color-primary)] has-[:checked]:text-[var(--color-on-primary)] has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-dashed has-[:focus-visible]:outline-[var(--color-primary-ink)] has-[:focus-visible]:outline-offset-2';
 </script>
 
 <template>
-  <section class="reveal py-16 px-6 bg-[var(--color-surface)]">
+  <section class="reveal py-14 px-6 bg-[var(--color-bg)]">
     <div class="mx-auto max-w-xl">
-      <h2 class="text-center text-3xl font-bold text-[var(--color-text)]">{{ section?.heading || 'Support our work' }}</h2>
-      <p v-if="section?.intro" class="mt-3 text-center text-[var(--color-text-secondary)] whitespace-pre-line">{{ section.intro }}</p>
+      <div class="text-center">
+        <span class="section-rule mx-auto" aria-hidden="true"></span>
+        <h2 class="section-heading">{{ section?.heading || 'Support our work' }}</h2>
+        <p v-if="section?.intro" class="give__intro">{{ section.intro }}</p>
+      </div>
 
-      <p v-if="status === 'thanks'" role="status" class="mt-8 flex items-start justify-center gap-2 text-center font-medium text-[var(--color-text)]">
-        <CheckCircle2 :size="20" class="form-ok mt-0.5 shrink-0" aria-hidden="true" />
-        {{ section?.thankYouMessage || 'Thank you for your gift! A receipt is on its way to your email.' }}
-      </p>
-
-      <form v-else class="mt-8" novalidate @submit.prevent="onSubmit">
-        <div class="absolute -left-[9999px] w-px h-px overflow-hidden" aria-hidden="true">
-          <label :for="`${uid}-website`">Do not fill this out</label>
-          <input :id="`${uid}-website`" v-model="honeypot" type="text" name="website" tabindex="-1" autocomplete="off" />
+      <div class="info-panel give__panel">
+        <div v-if="status === 'thanks'" role="status" class="give__thanks">
+          <CheckCircle2 :size="44" class="give__thanks-icon" aria-hidden="true" />
+          <p class="give__thanks-title">Thank you!</p>
+          <p class="give__thanks-text">{{ section?.thankYouMessage || 'Thank you for your gift! A receipt is on its way to your email.' }}</p>
         </div>
 
-        <fieldset v-if="allowMonthly" class="mb-5">
-          <legend class="sr-only">How often</legend>
-          <div class="grid grid-cols-2 gap-2">
-            <label :class="pill"><input v-model="monthly" type="radio" name="frequency" :value="false" class="sr-only" />One-time</label>
-            <label :class="pill"><input v-model="monthly" type="radio" name="frequency" :value="true" class="sr-only" />Monthly</label>
+        <form v-else novalidate @submit.prevent="onSubmit">
+          <div class="absolute -left-[9999px] w-px h-px overflow-hidden" aria-hidden="true">
+            <label :for="`${uid}-website`">Do not fill this out</label>
+            <input :id="`${uid}-website`" v-model="honeypot" type="text" name="website" tabindex="-1" autocomplete="off" />
           </div>
-        </fieldset>
 
-        <fieldset>
-          <legend class="mb-2 text-sm font-semibold text-[var(--color-text)]">Amount</legend>
-          <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <label v-for="n in amounts" :key="n" :class="pill">
-              <input v-model="choice" type="radio" name="amount" :value="n" class="sr-only" />{{ money(n) }}
-            </label>
-            <label :class="pill" class="col-span-2 sm:col-span-4" @click="pickOther">
-              <input v-model="choice" type="radio" name="amount" value="other" class="sr-only" />Other amount
-            </label>
+          <fieldset v-if="allowMonthly" class="give__group">
+            <legend class="give__legend">How often</legend>
+            <div class="give__options give__options--two">
+              <label class="give__option"><input v-model="monthly" type="radio" name="frequency" :value="false" class="sr-only" />One-time</label>
+              <label class="give__option"><input v-model="monthly" type="radio" name="frequency" :value="true" class="sr-only" />Monthly</label>
+            </div>
+          </fieldset>
+
+          <fieldset class="give__group">
+            <legend class="give__legend">Amount</legend>
+            <div class="give__options">
+              <label v-for="n in amounts" :key="n" class="give__option">
+                <input v-model="choice" type="radio" name="amount" :value="n" class="sr-only" />{{ money(n) }}
+              </label>
+              <label class="give__option give__option--wide" @click="pickOther">
+                <input v-model="choice" type="radio" name="amount" value="other" class="sr-only" />Other amount
+              </label>
+            </div>
+          </fieldset>
+
+          <div v-if="choice === 'other'" class="give__other">
+            <label :for="`${uid}-other`" class="give__legend">Your amount (USD)</label>
+            <div class="relative">
+              <span class="give__dollar" aria-hidden="true">$</span>
+              <input
+                :id="`${uid}-other`"
+                ref="otherEl"
+                v-model="other"
+                inputmode="numeric"
+                autocomplete="off"
+                :aria-invalid="Boolean(error)"
+                :aria-describedby="error ? `${uid}-error` : undefined"
+                class="give__input"
+              />
+            </div>
           </div>
-        </fieldset>
 
-        <div v-if="choice === 'other'" class="mt-3">
-          <label :for="`${uid}-other`" class="mb-1.5 block text-sm font-semibold text-[var(--color-text)]">Your amount (USD)</label>
-          <div class="relative">
-            <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-text-secondary)]" aria-hidden="true">$</span>
-            <input
-              :id="`${uid}-other`"
-              ref="otherEl"
-              v-model="other"
-              inputmode="numeric"
-              autocomplete="off"
-              :aria-invalid="Boolean(error)"
-              :aria-describedby="error ? `${uid}-error` : undefined"
-              class="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] py-2.5 pl-7 pr-3.5 text-[var(--color-text)] focus:outline-none focus-visible:outline-3 focus-visible:outline-dashed focus-visible:outline-[var(--color-primary-ink)] focus-visible:outline-offset-2"
-            />
-          </div>
-        </div>
+          <p v-if="error" :id="`${uid}-error`" ref="errorEl" tabindex="-1" role="alert" class="give__error">
+            <AlertCircle :size="18" class="shrink-0" aria-hidden="true" />{{ error }}
+          </p>
 
-        <p v-if="error" :id="`${uid}-error`" ref="errorEl" tabindex="-1" role="alert" class="mt-3 flex items-start gap-1.5 text-sm font-medium form-error focus:outline-none">
-          <AlertCircle :size="16" class="mt-0.5 shrink-0" aria-hidden="true" />{{ error }}
-        </p>
-
-        <button
-          type="submit"
-          :disabled="status === 'submitting'"
-          class="focus-ring mt-6 w-full rounded-lg px-6 py-3 font-semibold bg-[var(--color-primary)] text-[var(--color-on-primary)] hover:opacity-90 transition-opacity disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {{ buttonText }}
-        </button>
-        <p class="mt-3 flex items-center justify-center gap-1.5 text-center text-sm text-[var(--color-text-secondary)]">
-          <Lock :size="14" aria-hidden="true" /> Secure payment by Stripe. You'll get a receipt by email.
-        </p>
-        <p v-if="section?.note" class="mt-2 text-center text-sm text-[var(--color-text-secondary)]">{{ section.note }}</p>
-      </form>
+          <button type="submit" :disabled="status === 'submitting'" class="give__submit">{{ buttonText }}</button>
+          <p class="give__secure"><Lock :size="14" class="shrink-0" aria-hidden="true" /> Secure payment by Stripe. You'll get a receipt by email.</p>
+          <p v-if="section?.note" class="give__note">{{ section.note }}</p>
+        </form>
+      </div>
     </div>
   </section>
 </template>
 
 <style scoped>
-/* Status colors from the theme: the site is dark-only, whatever data-theme says */
-.form-error { color: var(--color-danger); }
-.form-ok { color: var(--color-success); }
+.give__intro {
+  margin: 0 auto 2rem;
+  max-width: 34rem;
+  font-size: 1.125rem;
+  line-height: 1.65;
+  color: var(--color-text-secondary);
+  white-space: pre-line;
+}
+
+.give__panel { padding: 2rem; }
+
+.give__group {
+  margin: 0 0 1.5rem;
+  padding: 0;
+  border: 0;
+}
+
+.give__legend {
+  display: block;
+  margin-bottom: 0.625rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.give__options {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.5rem;
+}
+
+@media (min-width: 480px) {
+  .give__options:not(.give__options--two) { grid-template-columns: repeat(4, 1fr); }
+  .give__option--wide { grid-column: 1 / -1; }
+}
+
+.give__option--wide { grid-column: 1 / -1; }
+
+/* Square choice buttons; the chosen one turns solid gold */
+.give__option {
+  display: block;
+  padding: 0.75rem 0.5rem;
+  text-align: center;
+  font-weight: 600;
+  cursor: pointer;
+  background-color: var(--color-bg);
+  border: 1px solid #4a4a4a;
+  border-radius: var(--border-radius);
+  color: var(--color-text);
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.give__option:hover { border-color: var(--color-primary); }
+
+.give__option:has(:checked) {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.give__option:has(:focus-visible) {
+  outline: 3px dashed var(--color-primary-ink);
+  outline-offset: 2px;
+}
+
+.give__other { margin: -0.5rem 0 1.5rem; }
+
+.give__dollar {
+  position: absolute;
+  left: 0.875rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-text-secondary);
+  pointer-events: none;
+}
+
+.give__input {
+  width: 100%;
+  padding: 0.75rem 0.875rem 0.75rem 1.75rem;
+  background-color: var(--color-bg);
+  border: 1px solid #4a4a4a;
+  border-radius: var(--border-radius);
+  color: var(--color-text);
+  font-size: 1rem;
+}
+
+.give__input:focus {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 0;
+  border-color: var(--color-primary);
+}
+
+.give__error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0.75rem 0.875rem;
+  background-color: var(--color-danger-light);
+  border-left: 3px solid var(--color-danger);
+  color: var(--color-danger);
+  font-size: 0.9375rem;
+}
+
+.give__error:focus { outline: none; }
+
+.give__submit {
+  width: 100%;
+  padding: 0.95rem 1.5rem;
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  border: none;
+  border-radius: var(--border-radius);
+  font-weight: 600;
+  font-size: 1.0625rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: filter 0.2s ease;
+}
+
+.give__submit:hover { filter: brightness(1.08); }
+
+.give__submit:focus-visible {
+  outline: 3px dashed #ffffff;
+  outline-offset: 3px;
+}
+
+.give__submit:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.give__secure {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  margin: 0.875rem 0 0;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+}
+
+.give__note {
+  margin: 0.5rem 0 0;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+}
+
+.give__thanks {
+  min-height: 14rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.give__thanks-icon { color: var(--color-primary); margin-bottom: 1rem; }
+
+.give__thanks-title {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-heading);
+  font-size: 2.25rem;
+  line-height: 1;
+  color: var(--color-text);
+}
+
+.give__thanks-text { margin: 0; color: var(--color-text-secondary); }
 </style>
