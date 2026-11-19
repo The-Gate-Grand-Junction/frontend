@@ -5,8 +5,9 @@ import { AlertCircle, CheckCircle2, Lock } from 'lucide-vue-next';
 // Donations through Stripe Checkout on the organization's own account,
 // one-time or monthly. Stripe takes the card; donation-webhook.ts sends the
 // receipt and files the gift once it's paid.
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   section: {
+    eyebrow?: string;
     heading?: string;
     intro?: string;
     amounts?: number[];
@@ -15,8 +16,14 @@ const props = defineProps<{
     buttonLabel?: string;
     note?: string;
     thankYouMessage?: string;
+    otherWaysHeading?: string;
+    otherWays?: { _key?: string; title?: string; details?: string }[];
   } | null;
-}>();
+  /** 1 when this section opens the page (PageSections decides): the form then leads, no hero above it */
+  headingLevel?: number;
+}>(), { headingLevel: 2 });
+
+const otherWays = computed(() => (props.section?.otherWays ?? []).filter((w) => w?.title || w?.details));
 
 const ENDPOINT = '/api/donate';
 const uid = `dn${useId()}`;
@@ -110,11 +117,13 @@ async function onSubmit() {
 </script>
 
 <template>
-  <section class="reveal py-14 px-6 bg-[var(--color-bg)]">
-    <div class="mx-auto max-w-xl">
-      <div class="text-center">
-        <span class="section-rule mx-auto" aria-hidden="true"></span>
-        <h2 class="section-heading">{{ section?.heading || 'Support our work' }}</h2>
+  <!-- Opening the page it skips the scroll reveal, so the form is there at once -->
+  <section class="px-6 bg-[var(--color-bg)]" :class="headingLevel === 1 ? 'give--opening' : 'reveal py-14'">
+    <div class="give">
+      <div class="give__lead">
+        <p v-if="section?.eyebrow" class="give__eyebrow">{{ section.eyebrow }}</p>
+        <span v-else class="section-rule" aria-hidden="true"></span>
+        <component :is="headingLevel === 1 ? 'h1' : 'h2'" class="section-heading" :class="{ give__title: headingLevel === 1 }">{{ section?.heading || 'Support our work' }}</component>
         <p v-if="section?.intro" class="give__intro">{{ section.intro }}</p>
       </div>
 
@@ -177,21 +186,105 @@ async function onSubmit() {
           <p v-if="section?.note" class="give__note">{{ section.note }}</p>
         </form>
       </div>
+
+      <div v-if="otherWays.length" class="give__other-ways">
+        <h2 class="give__other-heading">{{ section?.otherWaysHeading || 'Other ways to give' }}</h2>
+        <dl class="give__ways">
+          <div v-for="(w, i) in otherWays" :key="w._key || i">
+            <dt>{{ w.title }}</dt>
+            <dd>{{ w.details }}</dd>
+          </div>
+        </dl>
+      </div>
     </div>
   </section>
 </template>
 
 <style scoped>
+/* Phones: heading, form, then other ways. Wide screens: words on the left,
+   the form on the right, so it's in view without scrolling. */
+.give {
+  display: grid;
+  grid-template-areas: 'lead' 'form' 'other';
+  gap: 2rem;
+  max-width: 36rem;
+  margin: 0 auto;
+}
+
+@media (min-width: 900px) {
+  .give {
+    max-width: 64rem;
+    grid-template-columns: 5fr 6fr;
+    grid-template-rows: auto 1fr;
+    grid-template-areas: 'lead form' 'other form';
+    column-gap: 4rem;
+    row-gap: 2.5rem;
+    align-items: start;
+  }
+}
+
+.give--opening { padding-top: clamp(2rem, 5vw, 4rem); padding-bottom: 4rem; }
+
+.give__lead { grid-area: lead; }
+.give__panel { grid-area: form; margin: 0; padding: 2rem; }
+.give__other-ways { grid-area: other; }
+
+@media (max-width: 479px) {
+  .give__panel { padding: 1.5rem 1.25rem; }
+  .give__intro { font-size: 1.0625rem; }
+}
+
+.give__eyebrow {
+  margin: 0 0 0.75rem;
+  color: var(--color-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.give__title {
+  margin-bottom: 1rem;
+  font-size: clamp(3rem, 4.5vw, 4rem);
+  line-height: 0.95;
+}
+
 .give__intro {
-  margin: 0 auto 2rem;
-  max-width: 34rem;
+  margin: 0;
   font-size: 1.125rem;
   line-height: 1.65;
   color: var(--color-text-secondary);
   white-space: pre-line;
 }
 
-.give__panel { padding: 2rem; }
+.give__other-heading {
+  margin: 0 0 1rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-border);
+  font-size: 1.75rem;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--color-text);
+}
+
+.give__ways { margin: 0; display: grid; gap: 1rem; }
+
+.give__ways dt {
+  margin-bottom: 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-primary-ink);
+}
+
+.give__ways dd {
+  margin: 0;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+  white-space: pre-line;
+}
 
 .give__group {
   margin: 0 0 1.5rem;

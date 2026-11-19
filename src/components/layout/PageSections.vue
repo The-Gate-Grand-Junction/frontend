@@ -4,11 +4,12 @@ import { sectionMap } from '@/composables/useSections';
 
 const props = defineProps({ page: { type: Object, default: null } });
 
-// Exactly one h1 per page, ahead of every section's h2: the opening hero's
-// title when the page starts with one, otherwise the page title. A hero
-// further down the page uses h2.
+// Exactly one h1 per page, ahead of every section's h2: the opening section's
+// heading when it can lead a page (a hero, or the donation form so it sits
+// at the top of Give), otherwise the page title. Further down they use h2.
+const OPENERS = new Set(['heroSection', 'donationSection']);
 const sections = computed(() => (props.page?.sections || []).filter((s) => sectionMap[s._type]));
-const opensWithHero = computed(() => sections.value[0]?._type === 'heroSection');
+const opensWithHero = computed(() => OPENERS.has(sections.value[0]?._type));
 </script>
 
 <template>
@@ -22,6 +23,6 @@ const opensWithHero = computed(() => sections.value[0]?._type === 'heroSection')
     v-for="(section, i) in sections"
     :key="section._key"
     :section="section"
-    v-bind="section._type === 'heroSection' ? { headingLevel: i === 0 ? 1 : 2 } : {}"
+    v-bind="OPENERS.has(section._type) ? { headingLevel: i === 0 ? 1 : 2 } : {}"
   />
 </template>

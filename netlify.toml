@@ -28,6 +28,15 @@
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
+# The printed QR code and flyers point here, so they keep working if the
+# giving page ever moves; ref=qr shows QR visits in Simple Analytics.
+# 302, not 301: browsers don't cache it, so the target can change later.
+[[redirects]]
+  from = "/give"
+  to = "/donate?ref=qr"
+  status = 302
+  force = true
+
 [[redirects]]
   from = "/*"
   to = "/index.html"
