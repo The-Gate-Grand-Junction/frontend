@@ -8,9 +8,13 @@
  * handled; anything else on the client's Stripe account is acknowledged and
  * ignored.
  *
+ * A bank (ACH) gift takes a few business days to clear: Checkout finishes
+ * unpaid, then Stripe sends async_payment_succeeded (receipted as above) or
+ * async_payment_failed, which tells the organization so they can follow up.
+ *
  * Stripe → Developers → Webhooks: endpoint https://<domain>/api/donation-webhook,
  * events checkout.session.completed, checkout.session.async_payment_succeeded,
- * invoice.paid.
+ * checkout.session.async_payment_failed, invoice.paid.
  *
  * Env: STRIPE_WEBHOOK_SECRET, RESEND_API_KEY, CONTACT_TO_EMAIL,
  *      CONTACT_FROM_EMAIL, DONATION_ORG_NAME (legal name on the receipt;
@@ -76,6 +80,18 @@ export function giftFrom(event: any): Gift | null {
   return null;
 }
 
+/** A one-time bank gift from this site that didn't clear, or null. */
+export function failedGiftFrom(event: any): Omit<Gift, 'monthly' | 'paidAt'> | null {
+  const o = event?.data?.object;
+  if (event?.type !== 'checkout.session.async_payment_failed' || o?.metadata?.source !== SOURCE) return null;
+  return {
+    id: String(o.payment_intent ?? o.id),
+    cents: Number(o.amount_total) || 0,
+    email: String(o.customer_details?.email ?? ''),
+    name: String(o.customer_details?.name ?? ''),
+  };
+}
+
 const money = (cents: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
 const day = (seconds: number) =>
   new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: process.env.VITE_SITE_TIMEZONE || 'America/Denver' }).format(seconds * 1000);
@@ -124,10 +140,30 @@ export default async (req: Request, _context: Context) => {
   const event = verifyWebhook(await req.text(), req.headers.get('stripe-signature'));
   if (!event) return new Response('Bad signature', { status: 400 });
 
+  const canEmail = Boolean(process.env.RESEND_API_KEY);
+
+  const failed = failedGiftFrom(event);
+  if (failed) {
+    // No receipt went out for it, so only the organization needs to know
+    const who = failed.name ? `${failed.name} <${failed.email}>` : failed.email || 'An anonymous donor';
+    try {
+      if (!canEmail) throw new Error('RESEND_API_KEY is not set');
+      await send({
+        to: TO_EMAIL,
+        ...(failed.email ? { replyTo: failed.email } : {}),
+        subject: `Bank gift did not go through: ${money(failed.cents)} via ${SITE_DOMAIN}`,
+        text: `A ${money(failed.cents)} bank transfer gift from ${who} did not clear, so no money was received and no receipt was sent.\n\nThe donor may not know. You may want to reach out and thank them for trying; replying to this email writes to them.\n\nStripe reference: ${failed.id}`,
+      });
+      return new Response('Recorded', { status: 200 });
+    } catch (err) {
+      console.error(`Failed-gift notice for ${failed.id} failed:`, err instanceof Error ? err.message : err);
+      return new Response('Not recorded', { status: 500 });
+    }
+  }
+
   const gift = giftFrom(event);
   if (!gift) return new Response('Ignored', { status: 200 });
 
-  const canEmail = Boolean(process.env.RESEND_API_KEY);
   const who = gift.name ? `${gift.name} <${gift.email}>` : gift.email || 'An anonymous donor';
   const summary = `${money(gift.cents)}${gift.monthly ? ' monthly gift' : ' gift'} from ${who} on ${day(gift.paidAt)}`;
 

@@ -132,6 +132,8 @@ async function onSubmit() {
           <CheckCircle2 :size="44" class="give__thanks-icon" aria-hidden="true" />
           <p class="give__thanks-title">Thank you!</p>
           <p class="give__thanks-text">{{ section?.thankYouMessage || 'Thank you for your gift! A receipt is on its way to your email.' }}</p>
+          <!-- Bank (ACH) gifts are only receipted once Stripe says they cleared -->
+          <p class="give__thanks-bank">Gave by bank transfer? Your receipt will arrive once it clears, usually within a few business days.</p>
         </div>
 
         <form v-else novalidate @submit.prevent="onSubmit">
@@ -443,4 +445,10 @@ async function onSubmit() {
 }
 
 .give__thanks-text { margin: 0; color: var(--color-text-secondary); }
+
+.give__thanks-bank {
+  margin: 1rem 0 0;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+}
 </style>
