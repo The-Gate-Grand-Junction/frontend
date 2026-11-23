@@ -6,6 +6,10 @@ const members = computed(() => (props.section?.members || []).filter((m) => m?.n
 
 const initials = (name) => name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 const firstName = (name) => name.split(/\s+/)[0];
+// Bios written in their own words run several paragraphs: then each person
+// gets a full-width row (photo beside the words) instead of a narrow card
+const profiles = computed(() => members.value.some((m) => m.bio));
+const paragraphs = (text) => text.split(/\n\s*\n|\n/).map((p) => p.trim()).filter(Boolean);
 </script>
 
 <template>
@@ -19,7 +23,7 @@ const firstName = (name) => name.split(/\s+/)[0];
         <p v-if="section?.intro" class="text-[var(--color-text-secondary)] leading-relaxed">{{ section.intro }}</p>
       </div>
       <!-- Flex, centred: two people (or five) sit in the middle, not stranded on the left -->
-      <ul class="team reveal-stagger" role="list">
+      <ul class="team reveal-stagger" :class="{ 'team--profiles': profiles }" role="list">
         <li v-for="(m, i) in members" :key="m._key || i" class="team__member">
           <!-- The name is printed below, so a photo without its own description is decorative -->
           <img
@@ -34,10 +38,14 @@ const firstName = (name) => name.split(/\s+/)[0];
           />
           <!-- Until a photo arrives: gold initials on charcoal -->
           <div v-else aria-hidden="true" class="team__photo team__photo--initials">{{ initials(m.name) }}</div>
-          <h3 class="team__name">{{ m.name }}</h3>
-          <p v-if="m.role" class="team__role">{{ m.role }}</p>
-          <p v-if="m.bio" class="team__bio">{{ m.bio }}</p>
-          <a v-if="m.email" :href="`mailto:${m.email}`" class="focus-ring team__email">Email {{ firstName(m.name) }}</a>
+          <div class="team__text">
+            <h3 class="team__name">{{ m.name }}</h3>
+            <p v-if="m.role" class="team__role">{{ m.role }}</p>
+            <div v-if="m.bio" class="team__bio">
+              <p v-for="(para, j) in paragraphs(m.bio)" :key="j">{{ para }}</p>
+            </div>
+            <a v-if="m.email" :href="`mailto:${m.email}`" class="focus-ring team__email">Email {{ firstName(m.name) }}</a>
+          </div>
         </li>
       </ul>
     </div>
@@ -103,9 +111,34 @@ const firstName = (name) => name.split(/\s+/)[0];
 
 .team__bio {
   margin: 0.875rem 0 0;
-  line-height: 1.65;
+  line-height: 1.7;
   text-align: left;
   color: var(--color-text-secondary);
+}
+
+.team__bio p { margin: 0 0 1rem; }
+.team__bio p:last-child { margin-bottom: 0; }
+
+/* Profiles: one person per row, photo beside the bio on wider screens */
+.team--profiles {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3.5rem;
+  max-width: 54rem;
+  margin: 0 auto;
+}
+
+.team--profiles .team__member { flex: none; }
+
+@media (min-width: 720px) {
+  .team--profiles .team__member {
+    display: grid;
+    grid-template-columns: 15rem 1fr;
+    column-gap: 2.75rem;
+    align-items: start;
+    text-align: left;
+  }
+  .team--profiles .team__photo { margin: 0; }
 }
 
 .team__email {
