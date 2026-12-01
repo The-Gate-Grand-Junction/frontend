@@ -29,6 +29,7 @@ interface SiteSettings {
   ctaFooterLabel?: string;
   ctaFooterUrl?: string;
   copyrightText?: string;
+  legalNotice?: string;
   contactPhone?: string;
   contactEmail?: string;
   contactAddress?: string;
@@ -53,6 +54,7 @@ const { data: settings, ready: settingsReady } = useSanity<SiteSettings>(
     ctaFooterLabel,
     ctaFooterUrl,
     copyrightText,
+    legalNotice,
     contactPhone,
     contactEmail,
     contactAddress,
@@ -79,6 +81,7 @@ function applySettings(s: SiteSettings | null) {
   if (s.ctaFooterLabel) site.ctaFooterLabel = s.ctaFooterLabel;
   if (s.ctaFooterUrl) site.ctaFooterUrl = s.ctaFooterUrl;
   if (s.copyrightText) site.copyrightText = s.copyrightText;
+  if (typeof s.legalNotice === 'string') site.legalNotice = s.legalNotice.trim();
   // Business facts live in Site Settings: footer, contact section and JSON-LD all read them from here
   if (s.contactPhone) site.contactPhone = s.contactPhone;
   if (s.contactEmail) site.contactEmail = s.contactEmail;

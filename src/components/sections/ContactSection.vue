@@ -106,6 +106,7 @@ function formatPhone(raw) {
             <dt><MapPin :size="20" aria-hidden="true" class="contact__icon" /><span>Address</span></dt>
             <dd>
               <address class="not-italic whitespace-pre-line">{{ section.address }}</address>
+              <p v-if="section.addressNote" class="contact__address-note">{{ section.addressNote }}</p>
               <a :href="directionsUrl" class="contact__link contact__directions">Get directions<span class="sr-only"> in Google Maps</span></a>
             </dd>
           </div>
@@ -344,6 +345,11 @@ function formatPhone(raw) {
 
 .contact__sent-text {
   margin: 0;
+  color: var(--color-text-secondary);
+}
+.contact__address-note {
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
   color: var(--color-text-secondary);
 }
 </style>

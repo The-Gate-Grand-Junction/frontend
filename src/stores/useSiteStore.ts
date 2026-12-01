@@ -19,6 +19,8 @@ export const useSiteStore = defineStore('site', {
     ctaFooterLabel: '',
     ctaFooterUrl: '',
     copyrightText: '',
+    // The nonprofit behind the site (Site Settings → Legal line); shown until Studio's loads
+    legalNotice: 'The Gate is a ministry of Valley Gate Ministries, Inc., a 501\u2060(c)\u2060(3) nonprofit · EIN 27-3960288',
     // Shown until Studio's Main menu loads (Studio's menu wins once it arrives)
     primaryNav: [
       { label: 'Home', to: '/' },

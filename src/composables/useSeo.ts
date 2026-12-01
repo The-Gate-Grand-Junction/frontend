@@ -48,6 +48,11 @@ const baseJsonLd: Record<string, unknown> = {
   "@context": "https://schema.org",
   "@type": "NGO",
   "name": "The Gate: A Meeting Venue",
+  // The registered nonprofit behind the trade name (Google for Nonprofits matches on these)
+  "legalName": "Valley Gate Ministries, Inc.",
+  "alternateName": "The Gate",
+  "taxID": "27-3960288",
+  "nonprofitStatus": "https://schema.org/Nonprofit501c3",
   "url": "https://thegategj.com",
   "email": "info@thegategj.com",
   "address": {

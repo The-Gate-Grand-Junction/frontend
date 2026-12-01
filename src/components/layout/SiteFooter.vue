@@ -38,6 +38,7 @@ const hasSocial = computed(() => site.socialLinks.length > 0);
         </div>
       </div>
       <div class="site-footer__bottom">
+        <p v-if="site.legalNotice" class="site-footer__legal">{{ site.legalNotice }}</p>
         <p>{{ copyright }}</p>
         <FooterCredit />
       </div>
@@ -170,5 +171,10 @@ const hasSocial = computed(() => site.socialLinks.length > 0);
 
 .site-footer__bottom p {
   margin: 0;
+}
+
+/* Its own full-width line above the copyright and credit */
+.site-footer__legal {
+  flex-basis: 100%;
 }
 </style>

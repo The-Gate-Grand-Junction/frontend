@@ -36,6 +36,8 @@ export interface SiteConfig {
   ctaFooterLabel: string;
   ctaFooterUrl: string;
   copyrightText: string;
+  /** The nonprofit's legal name and EIN, under the footer */
+  legalNotice: string;
   primaryNav: NavItem[];
   footerNav: NavItem[];
   legalNav: NavItem[];

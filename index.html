@@ -42,7 +42,22 @@
     </script>
   </head>
   <body>
-    <div id="app"></div>
+    <!-- The organization's facts as plain text in the page itself, for anything
+         that reads the HTML without running JavaScript (Google for Nonprofits'
+         affiliation check, other crawlers). The site replaces this the moment
+         it loads, so visitors only ever glimpse it. Keep it true and in step
+         with Studio: name, mission, legal entity, EIN, address, email. -->
+    <div id="app">
+      <div style="min-height:100vh;background:#000;color:#E5E5E5;font-family:Montserrat,sans-serif;padding:3rem 1.5rem;line-height:1.6">
+        <main style="max-width:40rem;margin:0 auto">
+          <h1 style="font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:2.5rem;color:#fff;margin:0 0 1rem">The Gate: A Meeting Venue</h1>
+          <p>The Gate meeting venue provides a sacred, welcoming space for Christians to gather, uniting the faith community through prayer, worship, Bible study, and impactful conferences that honor God and strengthen local fellowship.</p>
+          <p>The Gate is the registered trade name of Valley Gate Ministries, Inc., a Colorado nonprofit corporation recognized by the IRS as a 501(c)(3) public charity (EIN 27-3960288).</p>
+          <address style="font-style:normal">2825 North Ave, Grand Junction, CO 81501<br /><a href="mailto:info@thegategj.com" style="color:#D3B063">info@thegategj.com</a></address>
+          <p><a href="/about" style="color:#D3B063">About</a> · <a href="/contact" style="color:#D3B063">Contact</a> · <a href="/donate" style="color:#D3B063">Donate</a></p>
+        </main>
+      </div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
     <!-- Simple Analytics — cookieless, privacy-first -->
     <script async data-hostname="thegategj.com" src="https://scripts.simpleanalyticscdn.com/latest.js"></script>
