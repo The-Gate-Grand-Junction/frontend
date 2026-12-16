@@ -25,6 +25,14 @@
     min-height: 100dvh;
   }
 
+  /* Until a page's content arrives from Sanity its <main> holds only Vue's
+     placeholder comments (:empty ignores those). Hold a screen's height so the
+     footer starts below the fold instead of jumping down when the content
+     lands (Lighthouse measured that jump at CLS 0.93 on every page). */
+  main.page:empty {
+    min-height: 100dvh;
+  }
+
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-heading);
     line-height: 1.2;
