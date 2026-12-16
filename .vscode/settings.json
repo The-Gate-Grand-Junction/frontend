@@ -17,6 +17,14 @@
     "statusBarItem.remoteBackground": "#D3B063",
     "statusBarItem.remoteForeground": "#000000",
     "tab.activeBorderTop": "#D3B063",
-    "focusBorder": "#D3B063"
+    "focusBorder": "#D3B063",
+    "commandCenter.foreground": "#000000",
+    "commandCenter.activeForeground": "#000000",
+    "commandCenter.background": "#0000001A",
+    "commandCenter.activeBackground": "#00000033",
+    "commandCenter.border": "#00000059",
+    "commandCenter.activeBorder": "#000000",
+    "commandCenter.inactiveForeground": "#A3A3A3",
+    "commandCenter.inactiveBorder": "#FFFFFF26"
   }
 }

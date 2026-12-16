@@ -4,7 +4,7 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
  * Server-side defenses for the website forms. Anything the browser reports
  * (how long the form was open, which fields it has) can be forged by a script
  * that POSTs the endpoint directly, so each check here rests on something the
- * server controls instead. From the RMWS build.
+ * server controls instead.
  */
 
 // ─── Form token ──────────────────────────────────────────────────────────────

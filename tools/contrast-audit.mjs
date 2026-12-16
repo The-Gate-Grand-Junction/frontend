@@ -1,6 +1,5 @@
 /**
- * WCAG AA contrast audit across both themes and every public route. From the
- * RMWS build.
+ * WCAG AA contrast audit across both themes and every public route.
  *
  *   pnpm build && pnpm preview          # in one terminal
  *   pnpm audit:contrast [baseUrl]       # default http://localhost:4173
@@ -11,7 +10,7 @@
  * Two things make a naive version of this report confident nonsense:
  *
  *   1. Tailwind's opacity utilities (text-white/60) compute to oklab(). Read as
- *      RGB, they reported 137 failures on RMWS that didn't exist.
+ *      RGB, they reported over a hundred failures that didn't exist.
  *   2. A hero's background is painted by absolutely positioned siblings (an
  *      <img> and a scrim), not by an ancestor's background-color. Walking up
  *      the tree finds the body and concludes white-on-white.
