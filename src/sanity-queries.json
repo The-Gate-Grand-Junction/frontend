@@ -1,0 +1,6 @@
+{
+  "_note": "The site's Sanity queries, shared with scripts/share-tags.mjs, which starts these requests early from each page's HTML. Change them here only; the early request must match the app's character for character.",
+  "page": "*[_type == \"page\" && slug.current == \"__SLUG__\"][0]{ title, \"slug\": slug.current, seoTitle, seoDescription, \"shareImage\": shareImage{ asset, crop, hotspot }, sections[]{ ..., _type == \"formSection\" => { \"form\": form->{ _id, title, \"slug\": slug.current, active, description, fields, successMessage, spamProtection } }, _type == \"eventRegistrationSection\" => { \"event\": event->{ _id, title, startDate, endDate, location, \"registration\": registration{ enabled, capacity, maxPartySize, closingDate } } } } }",
+  "siteSettings": "*[_type == \"siteSettings\"][0]{ siteName, \"logo\": logo{ asset, crop, hotspot }, \"darkLogo\": darkLogo{ asset, crop, hotspot }, \"shareImage\": shareImage{ asset, crop, hotspot }, ctaLabel, ctaUrl, ctaHeadline, ctaSubtext, ctaFooterLabel, ctaFooterUrl, copyrightText, legalNotice, contactPhone, contactEmail, contactAddress, socialLinks[]{ platform, url }, headerHours, announcementText, announcementLinkLabel, announcementLinkUrl, footerNewsletterHeading, footerNewsletterText }",
+  "navigation": "*[_type == \"navigation\"]{navType, items[]{label, url, children[]{label, url}}}"
+}

@@ -7,6 +7,8 @@ import { useRevealObserver } from '@/composables/useRevealObserver';
 import { useSanity } from '@/composables/useSanity';
 import { useSiteStore } from '@/stores/useSiteStore';
 import { sanityImage } from '@/composables/useSanityImage';
+// Shared with the build, which starts these requests from the page's HTML
+import queries from '@/sanity-queries.json';
 
 /** A Studio image field as fetched: asset reference plus crop/hotspot */
 type SanityImage = { asset?: { _ref?: string }; crop?: unknown; hotspot?: unknown };
@@ -43,32 +45,7 @@ interface SiteSettings {
   footerNewsletterText?: string;
 }
 
-const { data: settings, ready: settingsReady } = useSanity<SiteSettings>(
-  `*[_type == "siteSettings"][0]{
-    siteName,
-    "logo": logo{ asset, crop, hotspot },
-    "darkLogo": darkLogo{ asset, crop, hotspot },
-    "shareImage": shareImage{ asset, crop, hotspot },
-    ctaLabel,
-    ctaUrl,
-    ctaHeadline,
-    ctaSubtext,
-    ctaFooterLabel,
-    ctaFooterUrl,
-    copyrightText,
-    legalNotice,
-    contactPhone,
-    contactEmail,
-    contactAddress,
-    socialLinks[]{ platform, url },
-    headerHours,
-    announcementText,
-    announcementLinkLabel,
-    announcementLinkUrl,
-    footerNewsletterHeading,
-    footerNewsletterText
-  }`
-);
+const { data: settings, ready: settingsReady } = useSanity<SiteSettings>(queries.siteSettings);
 
 function applySettings(s: SiteSettings | null) {
   if (!s) return;
@@ -103,9 +80,7 @@ function applySettings(s: SiteSettings | null) {
 interface NavItem { label: string; url: string; children?: { label: string; url: string }[] }
 interface NavDoc { navType: string; items: NavItem[] }
 
-const { data: navDocs, ready: navReady } = useSanity<NavDoc[]>(
-  `*[_type == "navigation"]{navType, items[]{label, url, children[]{label, url}}}`
-);
+const { data: navDocs, ready: navReady } = useSanity<NavDoc[]>(queries.navigation);
 
 function applyNav(docs: NavDoc[] | null) {
   if (!docs) return;

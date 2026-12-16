@@ -11,6 +11,13 @@
 // src/seo-pages.json (the same fallbacks useSeo uses). Image: the page's
 // Share image, then Site Settings → Default share image, then /og-image.png.
 // Studio edits reach these tags on the next deploy.
+//
+// Also starts the page's loading early: the three Sanity requests the app
+// makes on arrival (page, Site Settings, menus) and, when the page opens with
+// a hero photo, that photo. Without these the browser only learns of them
+// once the app's JavaScript has loaded and run. The URLs must match the app's
+// exactly (src/sanity-queries.json, useSanity's buildUrl, HeroSection's
+// srcset), or the browser fetches twice.
 import fs from 'node:fs'
 import { createImageUrlBuilder } from '@sanity/image-url'
 
@@ -38,13 +45,32 @@ function shareImageUrl(img, projectId, dataset) {
   return createImageUrlBuilder({ projectId, dataset }).image(img).width(1200).height(630).fit('crop').auto('format').url()
 }
 
+const queries = JSON.parse(fs.readFileSync(new URL('../src/sanity-queries.json', import.meta.url), 'utf-8'))
+
+/** The URL useSanity's buildUrl makes for a query (no params). */
+function queryUrl(env, query) {
+  const apiVersion = env.VITE_SANITY_API_VERSION || '2024-01-01'
+  const url = new URL(`https://${env.VITE_SANITY_PROJECT_ID}.apicdn.sanity.io/v${apiVersion}/data/query/${env.VITE_SANITY_DATASET || 'production'}`)
+  url.searchParams.set('query', query)
+  return url.toString()
+}
+
+// HeroSection.vue: same widths, quality and format
+const HERO_WIDTHS = [640, 960, 1280, 1920, 2560]
+function heroSrcset(img, projectId, dataset) {
+  if (!img?.asset?._ref) return ''
+  const b = createImageUrlBuilder({ projectId, dataset })
+  return HERO_WIDTHS.map((w) => `${b.image(img).width(w).auto('format').quality(75).url()} ${w}w`).join(', ')
+}
+
 async function fetchStudio(env) {
   const projectId = env.VITE_SANITY_PROJECT_ID
   if (!projectId) return { pages: {}, settings: {} }
   const dataset = env.VITE_SANITY_DATASET || 'production'
   const query = `{
     "pages": *[_type in ["page", "legalPage"] && defined(slug.current) && !(_id in path("drafts.**"))]{
-      "slug": slug.current, seoTitle, seoDescription, "shareImage": shareImage{ asset, crop, hotspot }
+      _type, "slug": slug.current, seoTitle, seoDescription, "shareImage": shareImage{ asset, crop, hotspot },
+      "hero": sections[0]{ _type, "image": image{ asset, crop, hotspot } }
     },
     "settings": *[_type == "siteSettings" && !(_id in path("drafts.**"))][0]{ siteName, "shareImage": shareImage{ asset, crop, hotspot } }
   }`
@@ -55,7 +81,12 @@ async function fetchStudio(env) {
   const img = (i) => shareImageUrl(i, projectId, dataset)
   const pages = Object.fromEntries((result?.pages ?? []).map((p) => [
     p.slug.startsWith('/') ? p.slug : `/${p.slug}`,
-    { title: p.seoTitle, description: p.seoDescription, image: img(p.shareImage) },
+    {
+      title: p.seoTitle, description: p.seoDescription, image: img(p.shareImage),
+      heroSrcset: p.hero?._type === 'heroSection' ? heroSrcset(p.hero.image, projectId, dataset) : '',
+      // Legal pages load through their own query; only `page` documents use queries.page
+      isPage: p._type === 'page',
+    },
   ]))
   return { pages, settings: { siteName: result?.settings?.siteName, image: img(result?.settings?.shareImage) } }
 }
@@ -99,9 +130,17 @@ export async function writeShareTags({ env, siteUrl, routes }) {
       ['meta', { name: 'twitter:image', content: image }],
     ].map(([tag, attrs]) => `<${tag} data-static-seo ${Object.entries(attrs).map(([k, v]) => `${k}="${esc(v)}"`).join(' ')} />`)
 
+    // Early loading (kept by the app, unlike the share tags): content first, then the hero photo
+    const early = []
+    if (env.VITE_SANITY_PROJECT_ID) {
+      const qs = [...(own.isPage ? [queries.page.replace('__SLUG__', route)] : []), queries.siteSettings, queries.navigation]
+      for (const q of qs) early.push(`<link rel="preload" as="fetch" crossorigin="anonymous" href="${esc(queryUrl(env, q))}" />`)
+      if (own.heroSrcset) early.push(`<link rel="preload" as="image" fetchpriority="high" imagesrcset="${esc(own.heroSrcset)}" imagesizes="100vw" />`)
+    }
+
     const html = shell
       .replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`)
-      .replace('</head>', `    ${tags.join('\n    ')}\n  </head>`)
+      .replace('</head>', `    ${[...early, ...tags].join('\n    ')}\n  </head>`)
     // "/" stays index.html (also the SPA fallback for every other path); the rest become about.html etc.
     fs.writeFileSync(route === '/' ? 'dist/index.html' : `dist${route}.html`, html)
   }
