@@ -3,44 +3,17 @@ import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { useSiteStore } from '@/stores/useSiteStore';
 import { usePageSeoStore } from '@/composables/pageSeo';
+import pageMetaJson from '@/seo-pages.json';
 
 const siteUrl = import.meta.env.VITE_SITE_URL || 'https://thegategj.com';
-// Social preview image: add public/og-image.png (1200×630) and set this to `${siteUrl}/og-image.png`.
-// A page's own Share image (Studio → Search & Social) wins. Without either, no image tags are emitted.
-const defaultImage = '';
+// Social preview image (1200×630, logo on black). A page's own Share image (Studio → Search & Social) wins,
+// then Site Settings → Default share image, then this file.
+const defaultImage = `${siteUrl}/og-image.png`;
+const defaultImageAlt = 'The Gate: A Meeting Venue. Prayer, worship, Bible study and conferences in Grand Junction, CO';
 
 // Fallback search copy, worded to the client's Mission Statement (the-gate-site-content.md). Each page's Search & Social fields in Studio win,
-// so the client owns their search results.
-const pageMeta: Record<string, { title: string; description: string }> = {
-  '/': {
-    title: 'Home',
-    description: 'The Gate is a sacred, non-denominational meeting venue in Grand Junction, CO, where Christians gather for prayer, worship, Bible study, and ministry conferences.',
-  },
-  '/about': {
-    title: 'About',
-    description: 'Inspired by Psalm 100:4, The Gate is a non-denominational sanctuary in Grand Junction where the Body of Christ gathers to seek the Lord. Our mission and values.',
-  },
-  '/contact': {
-    title: 'Contact',
-    description: 'Contact The Gate in Grand Junction, CO, about upcoming prayer gatherings, worship nights, Bible studies, and ministry conferences. You are welcome here.',
-  },
-  '/privacy-policy': {
-    title: 'Privacy Policy',
-    description: '',
-  },
-  '/terms-and-conditions': {
-    title: 'Terms & Conditions',
-    description: '',
-  },
-  '/accessibility': {
-    title: 'Accessibility Statement',
-    description: '',
-  },
-  '/donate': {
-    title: 'Donate',
-    description: 'Support The Gate and help keep a sacred, welcoming space open for prayer, worship, Bible study, and fellowship among believers in Grand Junction.',
-  },
-};
+// so the client owns their search results. scripts/share-tags.mjs writes the same copy into each page's HTML for link previews.
+const pageMeta: Record<string, { title: string; description: string }> = pageMetaJson;
 
 // Structured data from Build Tools; name, phone, email, address and social profiles
 // follow Site Settings in Studio (one source for the business's facts)
@@ -100,7 +73,9 @@ export function useSeo() {
   const description = computed(() =>
     trimAtWord(own.value?.description || fallback.value?.description || site.tagline || '', DESCRIPTION_MAX),
   );
-  const image = computed(() => own.value?.image || defaultImage);
+  const image = computed(() => own.value?.image || site.shareImage || defaultImage);
+  // Alt text only describes the built-in image; a Studio image's content isn't known here
+  const imageAlt = computed(() => (image.value === defaultImage ? defaultImageAlt : ''));
   const canonicalUrl = computed(() => `${siteUrl}${route.path === '/' ? '' : route.path}`);
 
   // Deploy previews and the *.netlify.app address must not compete with the real domain
@@ -137,7 +112,15 @@ export function useSeo() {
       { name: 'twitter:title', content: title.value },
       { name: 'twitter:description', content: description.value },
       ...(image.value
-        ? [{ property: 'og:image', content: image.value }, { name: 'twitter:image', content: image.value }]
+        ? [
+            { property: 'og:image', content: image.value },
+            { property: 'og:image:width', content: '1200' },
+            { property: 'og:image:height', content: '630' },
+            { name: 'twitter:image', content: image.value },
+            ...(imageAlt.value
+              ? [{ property: 'og:image:alt', content: imageAlt.value }, { name: 'twitter:image:alt', content: imageAlt.value }]
+              : []),
+          ]
         : []),
     ]),
     script: computed(() => [

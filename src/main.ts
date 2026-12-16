@@ -9,6 +9,11 @@ import './assets/styles/main.css';
 
 // Client-rendered entry. Growth sites are prerendered instead: the scaffolder
 // replaces this file with a ViteSSG entry that shares the same routes.
+// The build writes each page's title, description and share tags into its HTML
+// for link previews (scripts/share-tags.mjs). useSeo sets the live ones, so drop
+// the static copies before it runs and they don't double up.
+document.querySelectorAll('[data-static-seo]').forEach((el) => el.remove());
+
 const app = createApp(App);
 const router = createRouter({ history: createWebHistory(), routes, scrollBehavior });
 installGuards(router);

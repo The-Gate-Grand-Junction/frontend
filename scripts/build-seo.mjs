@@ -1,4 +1,5 @@
-// Runs after `vite build`: writes dist/sitemap.xml and dist/robots.txt.
+// Runs after `vite build`: writes dist/sitemap.xml and dist/robots.txt, and
+// each page's link-preview tags (share-tags.mjs).
 // - routes come from seo-routes.json (written by the scaffolder, extended by
 //   extend mode) plus Sanity detail pages; lastmod is each document's _updatedAt
 // - on deploy previews and branch deploys robots.txt disallows everything
@@ -6,6 +7,7 @@
 import fs from 'node:fs'
 import { loadEnv } from 'vite'
 import { staticRoutes, dynamicRoutes } from './prerender-routes.mjs'
+import { writeShareTags } from './share-tags.mjs'
 
 const env = { ...loadEnv('production', process.cwd(), ''), ...process.env }
 const siteUrl = (env.VITE_SITE_URL || env.URL || '').replace(/\/$/, '')
@@ -55,3 +57,6 @@ if (!siteUrl) {
   )
   console.log(`build-seo: sitemap.xml with ${routes.length} URL(s); robots.txt ${isProduction ? 'allows' : 'blocks'} crawling`)
 }
+
+// Link previews (Facebook, iMessage, email) read tags from the raw HTML
+await writeShareTags({ env, siteUrl: siteUrl || 'https://thegategj.com', routes: staticRoutes() })

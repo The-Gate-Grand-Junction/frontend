@@ -6,6 +6,7 @@ export const useSiteStore = defineStore('site', {
     name: 'The Gate: A Meeting Venue',
     logo: '',
     darkLogo: '',
+    shareImage: '',
     tagline: '',
     // Public address only (forwards to the owners); never the personal inbox
     contactEmail: 'info@thegategj.com',

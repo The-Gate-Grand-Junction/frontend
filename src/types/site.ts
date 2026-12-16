@@ -25,6 +25,8 @@ export interface SiteConfig {
   name: string;
   logo: string;
   darkLogo: string;
+  /** Site-wide share image URL from Site Settings; blank uses public/og-image.png */
+  shareImage: string;
   tagline: string;
   contactEmail: string;
   contactPhone: string;

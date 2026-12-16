@@ -22,6 +22,7 @@ interface SiteSettings {
   siteName?: string;
   logo?: SanityImage;
   darkLogo?: SanityImage;
+  shareImage?: SanityImage;
   ctaLabel?: string;
   ctaUrl?: string;
   ctaHeadline?: string;
@@ -47,6 +48,7 @@ const { data: settings, ready: settingsReady } = useSanity<SiteSettings>(
     siteName,
     "logo": logo{ asset, crop, hotspot },
     "darkLogo": darkLogo{ asset, crop, hotspot },
+    "shareImage": shareImage{ asset, crop, hotspot },
     ctaLabel,
     ctaUrl,
     ctaHeadline,
@@ -74,6 +76,8 @@ function applySettings(s: SiteSettings | null) {
   // The builder applies the Studio crop (rect=…); HeaderLogo then sizes it
   if (s.logo?.asset) site.logo = sanityImage(s.logo).url();
   if (s.darkLogo?.asset) site.darkLogo = sanityImage(s.darkLogo).url();
+  // Share previews are 1200×630; crop around the hotspot
+  site.shareImage = s.shareImage?.asset ? sanityImage(s.shareImage).width(1200).height(630).fit('crop').auto('format').url() : '';
   if (s.ctaLabel) site.ctaLabel = s.ctaLabel;
   if (s.ctaUrl) site.ctaUrl = s.ctaUrl;
   if (s.ctaHeadline) site.ctaHeadline = s.ctaHeadline;
